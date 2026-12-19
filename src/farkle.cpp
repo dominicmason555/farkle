@@ -223,10 +223,12 @@ Farkle::check_triple(const Dice& dice, const uint8_t num_dice, uint8_t& pos)
 {
     pos = 0;
     Score score = 0;
-    for (uint8_t die = 0; die < (num_dice - 2); die++) {
-        if (dice[die] == dice[die + 1] && dice[die] == dice[die + 2]) {
-            score = triple_to_score(dice[die]);
-            pos = die;
+    if (num_dice >= 3) {
+        for (uint8_t die = 0; die < (num_dice - 2); die++) {
+            if (dice[die] == dice[die + 1] && dice[die] == dice[die + 2]) {
+                score = triple_to_score(dice[die]);
+                pos = die;
+            }
         }
     }
     return score;
