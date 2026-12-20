@@ -4,9 +4,13 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 project(farkle)
 
+################################################################################
+# Farkle engine library
+################################################################################
+
 add_library(farkle STATIC)
 
-# Portable to ancient embedded platforms
+# Hopefully portable to ancient embedded platforms
 set_property(TARGET farkle PROPERTY CXX_STANDARD 11)
 
 target_sources(
@@ -32,6 +36,10 @@ target_compile_options(
     -Werror
 )
 
+################################################################################
+# Farkle CLI
+################################################################################
+
 add_executable(farkle_cli)
 
 set_property(TARGET farkle PROPERTY CXX_STANDARD 23)
@@ -50,6 +58,20 @@ target_link_libraries(
         farkle
 )
 
+target_compile_options(
+    farkle_cli
+    PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Werror
+)
+
+
+################################################################################
+# Tests for Farkle engine library using Catch2
+################################################################################
+
 include(FetchContent)
 
 fetchcontent_declare(
@@ -61,15 +83,24 @@ fetchcontent_declare(
 fetchcontent_makeavailable(Catch2)
 
 add_executable(
-    engines
+    test_farkle
     engine/test_farkle.cpp
 )
 
-set_property(TARGET engines PROPERTY CXX_STANDARD 23)
+set_property(TARGET test_farkle PROPERTY CXX_STANDARD 23)
 
 target_link_libraries(
-    engines
+    test_farkle
     PRIVATE
         farkle
         Catch2::Catch2WithMain
+)
+
+target_compile_options(
+    test_farkle
+    PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Werror
 )

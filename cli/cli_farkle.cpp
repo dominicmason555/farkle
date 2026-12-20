@@ -219,7 +219,7 @@ add_players_set_cap_loop(game_data& game)
 }
 
 int
-main(int argc, char* argv[])
+main()
 {
     print_separator();
     std::cout << "Farkle (the game)" << std::endl;
