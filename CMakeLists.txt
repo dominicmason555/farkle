@@ -13,14 +13,14 @@ target_sources(
     farkle
 
     PRIVATE
-        src/farkle.cpp
+        engine/farkle.cpp
 
     PUBLIC
         FILE_SET HEADERS
         BASE_DIRS
-            src
+            engine
         FILES
-            src/farkle.hpp
+            engine/farkle.hpp
 )
 
 target_compile_options(
@@ -40,7 +40,7 @@ target_sources(
     farkle_cli
 
     PRIVATE
-        test/cli_farkle.cpp
+        cli/cli_farkle.cpp
 )
 
 target_link_libraries(
@@ -61,14 +61,14 @@ fetchcontent_declare(
 fetchcontent_makeavailable(Catch2)
 
 add_executable(
-    tests
-    test/test_farkle.cpp
+    engines
+    engine/test_farkle.cpp
 )
 
-set_property(TARGET tests PROPERTY CXX_STANDARD 23)
+set_property(TARGET engines PROPERTY CXX_STANDARD 23)
 
 target_link_libraries(
-    tests
+    engines
     PRIVATE
         farkle
         Catch2::Catch2WithMain
