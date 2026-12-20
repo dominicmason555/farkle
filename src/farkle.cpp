@@ -1,7 +1,97 @@
 #include "farkle.hpp"
 #include <array>
 #include <cstdint>
-#include <optional>
+
+using namespace farkle;
+
+uint32_t
+Farkle::turn_num() const
+{
+    return state.turn_num;
+}
+
+uint8_t
+Farkle::last_num_dice() const
+{
+    return state.last_num_dice;
+}
+
+Farkle::ScoreKinds
+Farkle::score_kinds() const
+{
+    return state.score_kinds;
+}
+
+Dice
+Farkle::dice() const
+{
+    return state.dice;
+}
+
+uint8_t
+Farkle::num_dice() const
+{
+    return state.num_dice;
+}
+
+Score
+Farkle::score_cap() const
+{
+    return state.score_cap;
+}
+
+Score
+Farkle::roll_score() const
+{
+    return state.roll_score;
+}
+
+Farkle::ActionResult
+Farkle::result() const
+{
+    return state.result;
+}
+
+Player
+Farkle::current_player() const
+{
+    return state.current_player;
+}
+
+Score
+Farkle::turn_score() const
+{
+    return state.turn_score;
+}
+
+uint8_t
+Farkle::num_players() const
+{
+    return state.num_players;
+}
+
+bool
+Farkle::player_score(const Player player, Score& score) const
+{
+    bool can = player < state.num_players;
+    if (can) {
+        score = state.scores[player];
+    }
+    return can;
+}
+
+bool
+Farkle::can_add_player() const
+{
+    return (state.game_state == GameSM::Initial) &&
+           (state.num_players < MAX_PLAYERS);
+}
+
+Farkle::GameSM
+Farkle::game_state() const
+{
+    return state.game_state;
+}
 
 /**
  * Adapted/stolen from https://en.wikipedia.org/wiki/Xorshift
@@ -38,13 +128,6 @@ Farkle::sort_dice(Dice& dice, uint8_t num_dice)
 }
 
 bool
-Farkle::can_add_player()
-{
-    return (state.game_state == GameSM::Initial) &&
-           (state.num_players < MAX_PLAYERS);
-}
-
-bool
 Farkle::add_player()
 {
     bool can = can_add_player();
@@ -54,40 +137,36 @@ Farkle::add_player()
     return can;
 }
 
-Dice
-Farkle::dice()
+void
+Farkle::set_score_cap(Score score)
 {
-    return state.dice;
-}
-
-uint8_t
-Farkle::num_players()
-{
-    return state.num_players;
-}
-
-std::optional<Score>
-Farkle::player_score(Player player)
-{
-    return (player < state.num_players)
-             ? std::optional<Score>(state.scores[player])
-             : std::nullopt;
-}
-
-Farkle::GameSM
-Farkle::game_state()
-{
-    return state.game_state;
+    state.score_cap = score;
 }
 
 bool
-Farkle::start()
+Farkle::prepare_turn()
 {
-    bool can = state.game_state == GameSM::Initial && state.num_players > 0;
-    if (can) {
-        prepare_turn();
+    bool over = state.game_state == GameSM::TurnOver;
+    bool starting = state.game_state == GameSM::Initial &&
+                    state.num_players > 0 && state.score_cap > 0;
+    bool won = false;
+    if (over) {
+        state.current_player = (state.current_player + 1) % state.num_players;
+        if (state.scores[state.current_player] > state.score_cap) {
+            won = true;
+            state.game_state = GameSM::Finished;
+        }
     }
-    return can;
+    if (!won && (over || starting)) {
+        state.num_dice = NUM_DICE;
+        state.last_num_dice = NUM_DICE;
+        state.turn_num += 1;
+        state.turn_score = 0;
+        state.roll_score = 0;
+        state.score_kinds = {}; // All Nothing
+        state.game_state = GameSM::TurnStart;
+    }
+    return over || starting || won;
 }
 
 RNGState
@@ -128,19 +207,8 @@ Farkle::take_action(Farkle::Action action)
             break;
         }
     }
+    state.result = res;
     return res;
-}
-
-uint32_t
-Farkle::turn_num()
-{
-    return state.turn_num;
-}
-
-uint8_t
-Farkle::num_dice()
-{
-    return state.num_dice;
 }
 
 Score
@@ -198,7 +266,7 @@ Farkle::die_to_trip_kind(const Die die)
 }
 
 Score
-Farkle::triple_to_score(Die die)
+Farkle::triple_to_score(const Die die)
 {
     const auto kind = die_to_trip_kind(die);
     return SCORES[static_cast<uint8_t>(kind)];
@@ -303,53 +371,39 @@ Farkle::score_dice(const Dice& dice, const uint8_t num_dice, ScoreKinds& kind)
 Farkle::ActionResult
 Farkle::bank()
 {
+    state.scores[state.current_player] += state.turn_score;
+    state.game_state = GameSM::TurnOver;
     return ActionResult::Banked;
 }
 
 Farkle::ActionResult
 Farkle::roll()
 {
+    state.last_num_dice = state.num_dice;
     for (uint8_t i = 0; i < state.num_dice; i++) {
         state.dice[i] = roll_die();
     }
+    state.score_kinds = {};
     sort_dice(state.dice, state.num_dice);
     state.roll_score =
       score_dice(state.dice, state.num_dice, state.score_kinds);
 
     bool hot_dice = true;
     bool farkled = true;
+    uint8_t num_left = 0;
     for (uint8_t i = 0; i < state.num_dice; i++) {
         if (state.score_kinds[i] != ScoreKind::Nothing) {
             farkled = false; // Farkled if none scored, turn over
         } else {
             hot_dice = false; // Hot dice if all scored, roll all again
+            num_left++;
         }
     }
-    if (hot_dice) {
-        state.num_dice = NUM_DICE;
+    if (!farkled) {
+        state.turn_score += state.roll_score;
     }
+    state.num_dice = farkled ? 0 : (hot_dice ? NUM_DICE : num_left);
     state.game_state = farkled ? GameSM::TurnOver : GameSM::TurnRolling;
-
     return hot_dice ? ActionResult::HotDice
                     : (farkled ? ActionResult::Farkled : ActionResult::Roll);
-}
-
-void
-Farkle::prepare_turn()
-{
-    state.num_dice = NUM_DICE;
-    state.turn_num += 1;
-    state.turn_score = 0;
-    state.score_kinds = {}; // All Nothing
-    state.game_state = GameSM::TurnStart;
-}
-
-bool
-Farkle::next_turn()
-{
-    bool can = state.game_state == GameSM::TurnOver;
-    if (can) {
-        prepare_turn();
-    }
-    return can;
 }

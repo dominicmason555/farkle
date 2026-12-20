@@ -1,12 +1,13 @@
-cmake_minimum_required(VERSION 3.17)
+cmake_minimum_required(VERSION 3.20)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-set(CMAKE_CXX_STANDARD 17)
 
 project(farkle)
 
 add_library(farkle STATIC)
+
+# Portable to ancient embedded platforms
+set_property(TARGET farkle PROPERTY CXX_STANDARD 11)
 
 target_sources(
     farkle
@@ -27,10 +28,13 @@ target_compile_options(
     PRIVATE
     -Wall
     -Wextra
+    -Wpedantic
     -Werror
 )
 
 add_executable(farkle_cli)
+
+set_property(TARGET farkle PROPERTY CXX_STANDARD 23)
 
 target_sources(
     farkle_cli
@@ -60,6 +64,8 @@ add_executable(
     tests
     test/test_farkle.cpp
 )
+
+set_property(TARGET tests PROPERTY CXX_STANDARD 23)
 
 target_link_libraries(
     tests

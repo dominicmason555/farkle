@@ -1,10 +1,11 @@
 #include <array>
 #include <cstdint>
-#include <optional>
 
-constexpr uint8_t NUM_DICE = 6;
-constexpr uint8_t MAX_PLAYERS = 10;
-constexpr uint8_t WAYS_TO_SCORE = 11;
+namespace farkle {
+
+constexpr uint8_t NUM_DICE = 6U;
+constexpr uint8_t MAX_PLAYERS = 10U;
+constexpr uint8_t WAYS_TO_SCORE = 11U;
 
 using Die = uint8_t;
 using Dice = std::array<Die, NUM_DICE>;
@@ -12,12 +13,11 @@ using WhichDice = std::array<bool, NUM_DICE>;
 using Score = uint32_t;
 using Scores = std::array<Score, MAX_PLAYERS>;
 using Player = uint8_t;
-using IsOverCap = std::array<bool, MAX_PLAYERS>;
 using RNGState = uint32_t;
 
-constexpr std::array<Score, WAYS_TO_SCORE> SCORES = { 0,    50,   100, 200,
-                                                      300,  400,  500, 600,
-                                                      1000, 1000, 1500 };
+constexpr std::array<Score, WAYS_TO_SCORE> SCORES = { 0U,    50U,   100U, 200U,
+                                                      300U,  400U,  500U, 600U,
+                                                      1000U, 1000U, 1500U };
 
 class Farkle
 {
@@ -27,41 +27,41 @@ class Farkle
 
     enum class GameSM
     {
-        Initial = 0,
-        TurnStart = 1,
-        TurnRolling = 2,
-        TurnOver = 3,
-        Finished = 4,
+        Initial = 0U,
+        TurnStart = 1U,
+        TurnRolling = 2U,
+        TurnOver = 3U,
+        Finished = 4U,
     };
 
     enum class ActionResult
     {
-        Invalid = 0,
-        Roll = 1,
-        HotDice = 2,
-        Farkled = 3,
-        Banked = 4,
+        Invalid = 0U,
+        Roll = 1U,
+        HotDice = 2U,
+        Farkled = 3U,
+        Banked = 4U,
     };
 
     enum class Action
     {
-        Roll = 0,
-        Bank = 1,
+        Roll = 0U,
+        Bank = 1U,
     };
 
     enum class ScoreKind
     {
-        Nothing = 0,    //    0 Points
-        Five = 1,       //   50 Points
-        One = 2,        //  100 Points
-        ThreeTwo = 3,   //  200 Points
-        ThreeThree = 4, //  300 Points
-        ThreeFour = 5,  //  400 Points
-        ThreeFive = 6,  //  500 Points
-        ThreeSix = 7,   //  600 Points
-        ThreeOne = 8,   // 1000 Points
-        ThreePair = 9,  // 1000 Points
-        Straight = 10,  // 1500 Points
+        Nothing = 0U,    //    0 Points
+        Five = 1U,       //   50 Points
+        One = 2U,        //  100 Points
+        ThreeTwo = 3U,   //  200 Points
+        ThreeThree = 4U, //  300 Points
+        ThreeFour = 5U,  //  400 Points
+        ThreeFive = 6U,  //  500 Points
+        ThreeSix = 7U,   //  600 Points
+        ThreeOne = 8U,   // 1000 Points
+        ThreePair = 9U,  // 1000 Points
+        Straight = 10U,  // 1500 Points
     };
 
     using ScoreKinds = std::array<ScoreKind, NUM_DICE>;
@@ -70,38 +70,58 @@ class Farkle
     {
         Scores scores;
         Dice dice;
-        IsOverCap is_over_cap;
         ScoreKinds score_kinds;
         Score cap;
         Score roll_score;
         Score turn_score;
+        Score score_cap;
         RNGState rng_state;
         uint32_t turn_num;
         uint8_t num_players;
         uint8_t num_dice;
+        uint8_t last_num_dice;
         Player current_player;
         GameSM game_state;
+        ActionResult result;
     };
 
-    GameSM game_state();
+    // Getters
 
-    uint8_t num_players();
+    Dice dice() const;
 
-    std::optional<Score> player_score(Player player);
+    GameSM game_state() const;
 
-    bool start();
+    Player current_player() const;
 
-    bool can_add_player();
+    ActionResult result() const;
+
+    Score roll_score() const;
+
+    Score score_cap() const;
+
+    Score turn_score() const;
+
+    ScoreKinds score_kinds() const;
+
+    bool can_add_player() const;
+
+    bool player_score(const Player player, Score& score) const;
+
+    uint32_t turn_num() const;
+
+    uint8_t num_dice() const;
+
+    uint8_t last_num_dice() const;
+
+    uint8_t num_players() const;
+
+    // Game actions
+
+    void set_score_cap(Score score);
 
     bool add_player();
 
     ActionResult take_action(Action action);
-
-    bool next_turn();
-
-    uint8_t num_dice();
-
-    uint32_t turn_num();
 
     void seed_rng(RNGState seed);
 
@@ -109,13 +129,13 @@ class Farkle
 
     Die roll_die();
 
-    Dice dice();
-
     ActionResult roll();
 
     ActionResult bank();
 
-    void prepare_turn();
+    bool prepare_turn();
+
+    // Statics
 
     static RNGState xorshift32(RNGState& state);
 
@@ -129,7 +149,7 @@ class Farkle
                               const uint8_t num_dice,
                               uint8_t& pos);
 
-    static Score triple_to_score(Die die);
+    static Score triple_to_score(const Die die);
 
     static ScoreKind die_to_trip_kind(const Die die);
 
@@ -137,8 +157,10 @@ class Farkle
                             const uint8_t num_dice,
                             ScoreKinds& kind);
 
-    static void sort_dice(Dice& dice, uint8_t num_dice);
+    static void sort_dice(Dice& dice, const uint8_t num_dice);
 
   private:
     GameState state;
 };
+
+}
